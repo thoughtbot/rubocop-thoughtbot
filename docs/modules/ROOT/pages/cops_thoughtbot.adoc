@@ -6,6 +6,97 @@
 
 = Thoughtbot
 
+[#thoughtbotcachedrelation]
+== Thoughtbot/CachedRelation
+
+|===
+| Enabled by default | Safe | Supports autocorrection | Version Added | Version Changed
+
+| Enabled
+| Yes
+| No
+| 0.2.0
+| -
+|===
+
+Checks for a `Rails.cache.fetch` block that returns an unloaded
+Active Record relation.
+
+A relation is lazy: building one runs no SQL, and its records are
+only loaded when something reads them. Cache the relation before
+that happens and the cache stores the query, not the result. Every
+cache hit then hands back an unloaded relation that runs the same
+query again, so the cache saves nothing. Nothing fails and the page
+still renders, which is why it goes unnoticed: it only shows up as
+the queries in the log that the cache was meant to remove.
+
+Call `.to_a` at the end of the block so the records are loaded and
+cached as an Array. If callers chain further relation methods onto
+the cached value, `.load` caches a loaded relation instead, at the
+cost of a larger cache entry. The Rails caching guide goes further
+and recommends caching ids or other primitive data rather than
+Active Record objects, since cached objects go stale when the
+records change.
+
+See https://pawelurbanek.com/rails-active-record-caching and
+https://guides.rubyonrails.org/caching_with_rails.html#avoid-caching-instances-of-active-record-objects
+
+The cop looks at the values a block can return: its last
+expression, both branches of an `if`, each `case` branch, the value
+of an assignment, and the elements of an Array or Hash literal. It
+flags a method chain that starts at a model constant, calls a query
+method such as `where`, `order` or `includes`, and doesn't end in a
+method that loads or computes the result (`to_a`, `pluck`, `first`,
+`count`, `map` and so on). Query methods that Hash and Array share,
+such as `all`, `none` and `merge`, only count when called on the
+model itself (`Product.all`).
+
+It can't tell that a method returns a relation from its name alone,
+so it doesn't flag a named scope on its own (`Product.bestsellers`),
+an association (`store.products`), or a relation returned from a
+local variable, a helper method, a query object, or a block passed
+with `&`. A class that isn't a model but defines `all`
+(`Sidekiq::Queue.all`) is flagged; disable the cop on that line.
+
+There is no autocorrect: `.to_a` changes the cached value from a
+relation to an Array, which breaks callers that chain onto it.
+
+[#examples-thoughtbotcachedrelation]
+=== Examples
+
+[source,ruby]
+----
+# bad
+Rails.cache.fetch("bestsellers") do
+  Product.where(featured: true).order(sales: :desc)
+end
+
+# good
+Rails.cache.fetch("bestsellers") do
+  Product.where(featured: true).order(sales: :desc).to_a
+end
+
+# good - callers chain onto the cached relation
+Rails.cache.fetch("bestsellers") do
+  Product.where(featured: true).order(sales: :desc).load
+end
+
+# good - caches primitive data
+Rails.cache.fetch("bestseller_ids") do
+  Product.where(featured: true).order(sales: :desc).pluck(:id)
+end
+
+# bad
+Rails.cache.fetch(["bestsellers", store]) do
+  Product.for_store(store).includes(:variants).bestsellers
+end
+
+# good
+Rails.cache.fetch(["bestsellers", store]) do
+  Product.for_store(store).includes(:variants).bestsellers.to_a
+end
+----
+
 [#thoughtbotnobefore]
 == Thoughtbot/NoBefore
 
