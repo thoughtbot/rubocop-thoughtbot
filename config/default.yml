@@ -26,3 +26,11 @@ Thoughtbot/ResourcefulActions:
   VersionAdded: '0.1.0'
   Include:
     - '**/app/controllers/**/*.rb'
+
+Thoughtbot/ResourcefulRoutes:
+  Description: 'Checks for `member` and `collection` routes on a resource.'
+  Enabled: true
+  VersionAdded: '0.2.0'
+  Include:
+    - '**/config/routes.rb'
+    - '**/config/routes/**/*.rb'

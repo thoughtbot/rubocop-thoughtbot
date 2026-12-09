@@ -207,3 +207,96 @@ end
 | `+**/app/controllers/**/*.rb+`
 | Array
 |===
+
+[#thoughtbotresourcefulroutes]
+== Thoughtbot/ResourcefulRoutes
+
+|===
+| Enabled by default | Safe | Supports autocorrection | Version Added | Version Changed
+
+| Enabled
+| Yes
+| No
+| 0.2.0
+| -
+|===
+
+Checks for `member` and `collection` routes, and any other route that
+adds a custom action to a resource.
+
+A custom route names an action where a noun belongs. `post :activate`
+invents a verb, and the next developer invents another (`deactivate`,
+`archive`, `mark_as_read`), so no two routes read the same way.
+Extracting a resource instead keeps every route to the standard HTTP
+verbs and pushes the naming into nouns, which are far less ambiguous
+than invented verbs. It is the decision `Thoughtbot/ResourcefulActions`
+sees one step later, in the controller. Run the two together: this cop
+points at the route that caused it.
+
+The two shapes take different remedies. A `member` route carries the
+parent's id, so the noun it hides nests under the parent. A
+`collection` route has no id to nest under, so its noun goes in a
+namespace alongside the parent instead. Either way the URL barely
+changes: `/users/:id/activate` becomes `/users/:user_id/activation`,
+and `/users/search` becomes `/users/searches`.
+
+The nested `resource :activation` routes to a plain
+`ActivationsController`. Add `module: :users` to route it to the
+`Users::ActivationsController` that `Thoughtbot/ResourcefulActions`
+suggests.
+
+Every spelling of a custom route counts: a route inside a `member`,
+`collection` or `new` block, one passing `on: :member`,
+`on: :collection` or `on: :new`, and one declared directly inside a
+`resources` or `resource` block (Rails nests it under the parent,
+which makes it a custom action all the same).
+
+A route whose `to:` or `action:` names one of the seven resourceful
+actions is left alone, as is one to a redirect or a Rack app. It adds
+no custom action, and its controller is already resourceful.
+Resources nested inside `member` or `collection` are fine too, since
+they still name a noun.
+
+See https://thoughtbot.com/blog/in-relentless-pursuit-of-rest-ish-routing
+
+[#examples-thoughtbotresourcefulroutes]
+=== Examples
+
+[source,ruby]
+----
+# bad
+resources :users do
+  member { post :activate }
+end
+
+# bad
+resources :users do
+  post :activate, on: :member
+end
+
+# good (a member route becomes a resource nested under its parent)
+resources :users do
+  resource :activation, only: [:create]
+end
+
+# bad
+resources :users do
+  collection { get :search }
+end
+
+# good (a collection route has no parent id, so it namespaces instead)
+namespace :users do
+  resources :searches, only: [:index] # Users::SearchesController
+end
+----
+
+[#configurable-attributes-thoughtbotresourcefulroutes]
+=== Configurable attributes
+
+|===
+| Name | Default value | Configurable values
+
+| Include
+| `+**/config/routes.rb+`, `+**/config/routes/**/*.rb+`
+| Array
+|===
