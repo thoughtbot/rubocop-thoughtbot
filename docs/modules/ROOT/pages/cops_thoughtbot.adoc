@@ -207,3 +207,113 @@ end
 | `+**/app/controllers/**/*.rb+`
 | Array
 |===
+
+[#thoughtbotserviceobject]
+== Thoughtbot/ServiceObject
+
+|===
+| Enabled by default | Safe | Supports autocorrection | Version Added | Version Changed
+
+| Disabled
+| Yes
+| No
+| 0.2.0
+| -
+|===
+
+Checks for service objects: classes in `app/services/`, classes named
+`*Service` or `*Handler`, and classes whose only public method is
+`call` or `perform`.
+
+A service object is a class named for an action rather than a thing.
+`ChargeService.call(order)` tells you something happened; it doesn't
+tell you what the domain calls it. Name the noun instead and give it a
+verb: `Charge.new(order).process`. The domain keeps its vocabulary, the
+class has somewhere to grow other behaviour, and it lives in
+`app/models/` with the rest of the domain, namespaced where it helps
+(`LineItems::Price`). `app/models/` isn't only for Active Record.
+
+See https://dimiterpetrov.com/blog/service-objects-are-poorly-named-models/
+and thoughtbot's Rails guides
+(https://github.com/thoughtbot/guides/blob/main/rails/ai-rules/rules/models.md).
+37signals make the same argument for `recording.incinerate` over
+`Recording::IncinerationService.execute(recording)` in
+https://dev.37signals.com/vanilla-rails-is-plenty/
+
+This cop is disabled by default. On an app with an `app/services/`
+directory, its first run reports every class in it: that is an
+architectural decision, not a list of mistakes. Enable it once you've
+decided to stop adding to the pattern, and record what already exists
+in `.rubocop_todo.yml` (`rubocop --auto-gen-config`) so the cop
+guards new code:
+
+  Thoughtbot/ServiceObject:
+    Enabled: true
+
+It reports each top-level class once. Classes nested inside another
+class are its implementation, so they're judged with it.
+
+The `call`/`perform` check skips classes whose single method is an
+interface someone else defined:
+
+* jobs: anything in `app/jobs/` or `app/workers/`, and classes that
+  include a `Job` or `Worker` module (Sidekiq, Shoryuken)
+* Rack middleware: `initialize(app)` with `call(env)`
+* subclasses, which are filling in their parent's contract
+  (ViewComponent, Clearance guards, log formatters), unless the parent
+  is itself a service (`< ApplicationService`)
+
+[#examples-thoughtbotserviceobject]
+=== Examples
+
+[source,ruby]
+----
+# bad
+# app/services/charge_service.rb
+class ChargeService
+  def self.call(order)
+  end
+end
+
+# good
+# app/models/charge.rb
+class Charge
+  def initialize(order)
+  end
+
+  def process
+  end
+end
+
+# bad
+class Accounts::FetchOwners
+  def call = Account.where(role: :owner)
+end
+
+# good
+class Account < ApplicationRecord
+  def self.owners = where(role: :owner)
+end
+
+# bad
+class ChargeOrder < ApplicationService
+  def call
+  end
+end
+
+# good - `perform` is ActiveJob's interface, not a naming choice
+class OrderRefundJob < ApplicationJob
+  def perform(order) = order.refund!
+end
+----
+
+[#configurable-attributes-thoughtbotserviceobject]
+=== Configurable attributes
+
+|===
+| Name | Default value | Configurable values
+
+| Include
+| `+**/app/**/*.rb+`
+| Array
+|===
