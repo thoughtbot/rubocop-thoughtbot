@@ -26,3 +26,10 @@ Thoughtbot/ResourcefulActions:
   VersionAdded: '0.1.0'
   Include:
     - '**/app/controllers/**/*.rb'
+
+Thoughtbot/ServiceObject:
+  Description: 'Checks for service objects: classes in `app/services/`, named `*Service` or `*Handler`, or whose only public method is `call` or `perform`.'
+  Enabled: false
+  VersionAdded: '0.2.0'
+  Include:
+    - '**/app/**/*.rb'
