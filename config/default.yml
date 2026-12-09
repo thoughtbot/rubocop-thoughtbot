@@ -2,6 +2,14 @@ Thoughtbot:
   DocumentationBaseURL: https://github.com/thoughtbot/rubocop-thoughtbot/blob/main/docs/modules/ROOT/pages
   DocumentationExtension: '.adoc'
 
+Thoughtbot/CommentedSteps:
+  Description: 'Checks for methods divided into steps by comments.'
+  Enabled: true
+  VersionAdded: '0.2.0'
+  Max: 2
+  Exclude:
+    - '**/db/**/*.rb'
+
 Thoughtbot/NoBefore:
   Description: 'Checks for `before` hooks in specs.'
   Enabled: true
